@@ -33,7 +33,23 @@ Each language has its own search files and 404 page, in three parts so that a se
 
 Every page loads the web kit's search palette (`palette.js`): Cmd+K or Ctrl+K, or the header's search button on nabi-lang.org, opens one field over the docs (of the version shown; of `latest/` from nabi-lang.org), the standard library, the packages and the examples, its results grouped Docs / Std / Packages / Examples. The docs host answers its JSON files with `Access-Control-Allow-Origin: *` for it, and the pages' CSP lets them reach docs.nabi-lang.org and packages.nabi-lang.org.
 
-Pages carry JSON-LD: `WebSite` with a `SearchAction` (the docs search, `?q=`) on the landing page and the docs home, `SoftwareApplication` on the landing and download pages, `BreadcrumbList` on every docs and package docs page. Sitemaps have `<lastmod>`: a docs page's "Last updated" date, a nabi-lang.org page's last commit (`updated.nabion`, or `git log` in a local checkout), when a package's docs were fetched. `sitemap-index.xml` on nabi-lang.org lists the sitemaps of every host (nabi-lang.org, the docs' `latest/`, `/packages/sitemap.xml`, the registry), and each host's `robots.txt` names it.
+Pages carry JSON-LD: `WebSite` with a `SearchAction` (the docs search, `?q=`) on the landing page and the docs home, `SoftwareApplication` on the landing and download pages, `BlogPosting` (and og:type `article`) on a news post once it is dated, `BreadcrumbList` on every docs and package docs page. Each page also says its language in `<meta http-equiv="Content-Language">` (`zh-CN`, `zh-TW` for Chinese), for Baidu and Bing. Sitemaps have `<lastmod>`: a docs page's "Last updated" date, a nabi-lang.org page's last commit (`updated.nabion`, or `git log` in a local checkout), when a package's docs were fetched; a page written in more than one language lists its editions (`xhtml:link`, with `x-default` on the English one), as its hreflang links do. A release's page links no other edition: its notes are English, the other languages' pages are noindex. `sitemap-index.xml` on nabi-lang.org lists the sitemaps of every host (nabi-lang.org, the docs' `latest/`, `/packages/sitemap.xml`, the registry), and each host's `robots.txt` names it.
+
+## Search consoles
+
+The search consoles verify a host by a `<meta>` tag on its home page. Their codes go in `site.nabion`'s `verify`, a tag name to its code, and the tags go on every page of nabi-lang.org and docs.nabi-lang.org (the docs host's home is `/latest`). Empty, no tags.
+
+```nabion
+verify: {
+    "google-site-verification": "<nabi-lang.org code> <docs.nabi-lang.org code>",
+    "msvalidate.01": "<Bing code>",
+    "naver-site-verification": "<nabi-lang.org code> <docs.nabi-lang.org code>",
+    "baidu-site-verification": "<code>",
+    "yandex-verification": "<code>",
+},
+```
+
+Google Search Console, Bing Webmaster Tools, Naver Search Advisor, Baidu Ziyuan (百度搜索资源平台) and Yandex Webmaster each give the code of their "HTML tag" (meta tag) method. A console that gives each host its own code takes both, separated by a space: each code becomes a tag. A name not in the list stops the build (`web::seo::VERIFY`). The change reaches the live site with the next deploy; then press Verify in the console.
 
 ## Build
 

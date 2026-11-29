@@ -14,4 +14,10 @@ Site {
     packages: "https://packages.nabi-lang.org",
     library: "../nabi/library",
     out: "public",
+    // Search console verification, a <meta name> to its code, on every
+    // page: "google-site-verification", "msvalidate.01" (Bing),
+    // "naver-site-verification", "baidu-site-verification",
+    // "yandex-verification". A console that gives docs.nabi-lang.org a
+    // code of its own: both codes, separated by a space.
+    verify: {},
 }

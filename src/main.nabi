@@ -132,6 +132,12 @@ pub struct Site {
     /// The docs being wrapped have no error code pages: no Error codes
     /// section in the chrome.
     pub no_errors: bool = false;
+    /// The search consoles' site verification codes, by `<meta name>`
+    /// (web::seo::VERIFY: google-site-verification, msvalidate.01,
+    /// naver-site-verification, baidu-site-verification,
+    /// yandex-verification), written on every page of both hosts; codes
+    /// for nabi-lang.org and docs.nabi-lang.org separated by a space.
+    pub verify: Dict<str, str> = Dict::new();
     /// The static files' versions (layout::asset), by name, set on load.
     pub assets: Dict<str, str> = Dict::new();
     /// versions.nabion, for the version menu.
@@ -299,6 +305,8 @@ pub fn load_site() throws -> Site {
         }
     }
     let site: Site = try nabion::from_value(base) catch e { throw ValueError::new(f"site.nabion: {e}"); };
+    let unknown = web::seo::unknown_verify(site.verify);
+    if !unknown.is_empty() { throw ValueError::new(f"site.nabion: verify: no search console uses {unknown.join(", ")}; write one of {web::seo::VERIFY.join(", ")}"); }
     site.og = try og_version("static/og.png");
     let (w, h) = try png_size("static/og.png");
     site.og_w = w;

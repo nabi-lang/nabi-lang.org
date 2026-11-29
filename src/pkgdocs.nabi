@@ -169,7 +169,7 @@ fn version_pages(site: Site, p: DocsPackage, v: DocsVersion, d: PackageDocs, at:
         let why = if d.status.state == "nolib" { "it has no library (<code>src/lib.nabi</code>), so no API." } else { f"they could not be made: {esc(d.status.message)}. The version is published and installs as usual." };
         let out = base + "index.html";
         let body = f"<h1><code>{esc(p.name)}</code> {esc(v.version)}</h1><p>No docs for this version: {why}</p>";
-        let f = Frag { out: out, title: f"{p.name} {v.version}", side: "", body: body, pager: "", head: alternates(site, out), pkg_ver: v.version, pkg_vers: menu(pdir, "index.html", out, vs, v.version, latest, pages) };
+        let f = Frag { out: out, title: f"{p.name} {v.version}", side: "", body: body, pager: "", head: "", pkg_ver: v.version, pkg_vers: menu(pdir, "index.html", out, vs, v.version, latest, pages) };
         files.insert(out, layout::package_page(site, f, chrome));
         return;
     }
@@ -196,13 +196,13 @@ fn version_pages(site: Site, p: DocsPackage, v: DocsVersion, d: PackageDocs, at:
         found.push(Page { src: "pkg", out: m.out[base.len():], dir: "", title: m.path, html: html, heads: heads, notes: notes });
         // The registry and the source are in the header (layout::pkg_bar).
         let rest = m.out[base.len():];
-        let f = Frag { out: m.out, title: m.path, side: apidoc::package_sidebar(m, mods, m.out, v.version, deps), toc: apidoc::toc(heads), body: html, pager: "", head: alternates(site, m.out), trail: apidoc::crumb(m, mods), pkg_ver: v.version, pkg_vers: menu(pdir, rest, m.out, vs, v.version, latest, pages), pkg_src: tree_url };
+        let f = Frag { out: m.out, title: m.path, side: apidoc::package_sidebar(m, mods, m.out, v.version, deps), toc: apidoc::toc(heads), body: html, pager: "", head: "", trail: apidoc::crumb(m, mods), pkg_ver: v.version, pkg_vers: menu(pdir, rest, m.out, vs, v.version, latest, pages), pkg_src: tree_url };
         files.insert(m.out, layout::package_page(site, f, chrome));
         // A module too big for one page gives its big items their own
         // (apidoc::subpages), as the std pages do.
         for s in apidoc::subpages(m, since, src, types) {
             let srest = s.out[base.len():];
-            let sf = Frag { out: s.out, title: s.title, side: apidoc::package_sidebar(m, mods, s.out, v.version, deps), toc: apidoc::toc(s.heads), body: s.html, pager: "", head: alternates(site, s.out), trail: apidoc::sub_crumb(m, mods, s), pkg_ver: v.version, pkg_vers: menu(pdir, srest, s.out, vs, v.version, latest, pages), pkg_src: tree_url };
+            let sf = Frag { out: s.out, title: s.title, side: apidoc::package_sidebar(m, mods, s.out, v.version, deps), toc: apidoc::toc(s.heads), body: s.html, pager: "", head: "", trail: apidoc::sub_crumb(m, mods, s), pkg_ver: v.version, pkg_vers: menu(pdir, srest, s.out, vs, v.version, latest, pages), pkg_src: tree_url };
             files.insert(s.out, layout::package_page(site, sf, chrome));
             found.push(Page { src: "pkg", out: s.out[base.len():], dir: "", title: s.title, html: s.html, heads: s.heads, notes: s.notes });
         }
@@ -231,24 +231,13 @@ fn index_page(site: Site, pkgs: List<(DocsPackage, str)>, chrome: str, lp: str) 
     }
     b.push_str("</ul>");
     let out = lp + "packages/index.html";
-    let f = Frag { out: out, title: "Package docs", side: "", body: b.to_str(), pager: "", head: alternates(site, out), pkg_ver: "-" };
+    let f = Frag { out: out, title: "Package docs", side: "", body: b.to_str(), pager: "", head: "", pkg_ver: "-" };
     layout::package_page(site, f, chrome)
 }
 
 /// Package docs written while the registry served them itself link to
 /// `<registry>/docs/<name>/<version>`, which no longer exists: here.
 fn moved(site: Site, html: str, l: Lang) -> str { html.replace(f"href=\"{site.packages}/docs/", f"href=\"/{l.dir()}packages/") }
-
-/// The `<link rel="alternate">`s of a package page `out`: its English
-/// page and the same in each other language's header and footer.
-fn alternates(site: Site, out: str) -> str {
-    let en = lang::split(out).1;
-    let u = |o: str| esc(site.docs_url + web::url::canon("/" + o));
-    let b = StrBuf::new();
-    for l in lang::ALL { b.push_str(f"<link rel=\"alternate\" hreflang=\"{l.code()}\" href=\"{u(l.path(en))}\">\n"); }
-    b.push_str(f"<link rel=\"alternate\" hreflang=\"x-default\" href=\"{u(en)}\">\n");
-    b.to_str()
-}
 
 /// Every package's pages from `dir` (sync) into `docs_root/packages/`,
 /// with chrome linking into the docs version directory `chrome`; the
