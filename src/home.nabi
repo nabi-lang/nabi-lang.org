@@ -159,7 +159,7 @@ fn feature(site: Site, title: str, text: str, link: str, label: str, s: Sample, 
 }
 
 /// The install commands: the shell script, the PowerShell one.
-const SH: str = "curl -fsSL https://nabi.sh | sh";
+const SH: str = "curl --proto '=https' --tlsv1.2 -sSf https://nabi.sh | sh";
 const PS: str = "powershell -ExecutionPolicy Bypass -c \"irm https://nabi.sh/install.ps1 | iex\"";
 
 /// The release archives: (system, triple, extension, note in each
@@ -306,7 +306,7 @@ pub fn body(site: Site, examples: List<Example>, sizes: Dict<str, i64>, l: Lang,
     out.push_str(f"<section class=\"get\"><div class=\"frame\">
 <div><h2 class=\"t-h2\">{tr(l, "Install", "설치", "安装", "安裝")}</h2><p>{tr(l, "One toolchain: the compiler with its own code generator and linker, the package tool, a REPL, a Jupyter kernel, a language server and the official packages. Nothing else to install.", "툴체인 하나에 다 들어 있습니다. 자체 코드 생성기와 링커를 갖춘 컴파일러, 패키지 도구, REPL, Jupyter 커널, 언어 서버, 공식 패키지. 따로 설치할 것이 없습니다.", "一套工具链全包：自带代码生成器和链接器的编译器、包管理工具、REPL、Jupyter 内核、语言服务器和官方包。无需另外安装任何东西。", "一套工具鏈全包：內建程式碼產生器與連結器的編譯器、套件工具、REPL、Jupyter 核心、語言伺服器和官方套件。不必另外安裝任何東西。")}</p>
 <pre class=\"cb pre\"><code><span class=\"c\"># macOS (Apple silicon), Linux, FreeBSD</span>
-curl -fsSL https://nabi.sh | sh
+curl --proto '=https' --tlsv1.2 -sSf https://nabi.sh | sh
 
 <span class=\"c\"># Windows (x64, arm64), {tr(l, "in PowerShell", "PowerShell에서", "在 PowerShell 中", "在 PowerShell 中")}</span>
 powershell -ExecutionPolicy Bypass -c \"irm https://nabi.sh/install.ps1 | iex\"
