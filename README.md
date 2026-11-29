@@ -129,6 +129,6 @@ Edit `site.nabion` (NABION); `site.local.nabion` overrides its fields. Key field
 | `src/serve.nabi`  | The server: bundles, release archives, rebuilds, routing |
 | `static/`        | `style.css` (this site), `search.tsx` and its `ui/*.tsx` components, `og.png` |
 | `web/`           | the web kit (submodule): `nabi.css`, `theme.js`, `keys.js`, marks and icons, and the `web` library (HTTP, addresses, footer markup) |
-| `og/`            | `og.png` source: `node og/render.ts og/card.html static/og.png` after `npm ci`; `card.typ`, the docs' cards |
+| `og/`            | `og.png` source: `card.html`, its release and install command filled from `versions.nabion` (else `site.nabion`) and `src/home.nabi` by `npm run og` (`og/render.ts`, headless Chrome); the deploy draws it again, so a release needs no new image here; `card.typ`, the docs' cards |
 
 Markdown and ` ```nabi ` / ` ```nabion ` highlighting come from the [`markdown`](https://github.com/nabi-lang/markdown) and [`nabi-syntax`](https://github.com/nabi-lang/nabi-syntax) packages (path dependencies on `../markdown` and `../nabi-syntax` until switched to their packages.nabi-lang.org versions).

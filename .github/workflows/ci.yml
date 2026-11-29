@@ -83,6 +83,12 @@ jobs:
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
         run: npm run browser
+      # The deploy draws og.png for the release (infra apps/nabi-web/build.sh);
+      # fail here, not there, when the card or its sources break.
+      - name: Link preview card
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: npm run og
       # Root-relative links resolve under each site's own directory; the
       # canonical addresses have no .html.
       - name: Links, nabi-lang.org
