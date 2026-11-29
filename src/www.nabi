@@ -15,19 +15,42 @@ use web::chrome;
 use web::kit;
 use web::lang;
 use web::lang::Lang;
+use web::seo;
 use pkg::layout::tr;
 
 /// A sitemap of `urls`, each `(address, last modified)`; a date of `""`
-/// gives no `<lastmod>`.
+/// gives no `<lastmod>`. The addresses of one page in several languages
+/// (`/download`, `/ko/download`; `/latest/x`, `/latest/zh-hans/x`) name
+/// each other, as the pages' hreflang links do: the sitemap holds only
+/// the editions written in their language.
 pub fn sitemap(urls: List<(str, str)>) -> str {
-    let b = StrBuf::new();
-    b.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
-    for (u, when) in urls {
-        let lm = if when.is_empty() { "" } else { f"<lastmod>{markdown::esc(when)}</lastmod>" };
-        b.push_str(f"<url><loc>{markdown::esc(u)}</loc>{lm}</url>\n");
+    let groups: Dict<str, List<(Lang, str)>> = Dict::new();
+    for (u, _) in urls {
+        let (l, key) = edition(u);
+        let g = groups.get(key) ?? List::new();
+        g.push((l, u));
+        groups.insert(key, g);
     }
-    b.push_str("</urlset>\n");
-    b.to_str()
+    let out: List<seo::Url> = List::new();
+    for (u, when) in urls { out.push(seo::Url { loc: u, lastmod: when, alts: groups[edition(u).1] }); }
+    seo::sitemap(out)
+}
+
+/// The language of address `u` and the address without it. The
+/// language's directory comes first in the path, or right after a docs
+/// version's (`latest/ko/learn`, `0.1/zh-hant/spec`).
+pub fn edition(u: str) -> (Lang, str) {
+    let s = u.find("://") ?? return (Lang::En, u);
+    let h = u[s + 3:].find("/") ?? return (Lang::En, u + "/");
+    let at = s + 3 + h;
+    let host = u[:at];
+    let path = u[at:];
+    let v = path[1:].find("/") ?? path.len() - 1;
+    let first = path[1:1 + v];
+    let version = first == "latest" || first == "dev" || (!first.is_empty() && "0123456789".contains(first[:1]));
+    let (pre, p) = if version { ("/" + first, path[1 + v:]) } else { ("", path) };
+    let (l, rest) = lang::split(p);
+    (l, host + pre + (if rest.is_empty() { "/" } else { rest }))
 }
 
 /// The sitemap index of every Nabi host (sitemap-index.xml on
@@ -317,9 +340,9 @@ pub fn pages(ref site: Site, eds: List<Ed>, latest: Set<str>) throws -> (Dict<st
     (www, urls, cards)
 }
 
-/// The release pages' hreflang links: English and Korean, as before
-/// there were more languages (the notes are English).
-const RELEASE_LANGS: [Lang; 2] = [Lang::En, Lang::Ko];
+/// The release pages' hreflang links: English alone. The notes are
+/// English, so the other languages' pages are noindex and no edition.
+const RELEASE_LANGS: [Lang; 1] = [Lang::En];
 
 const NOINDEX: str = "<meta name=\"robots\" content=\"noindex\">\n";
 
@@ -481,4 +504,16 @@ fn changelog_releases() {
     let page = release_page(site, rs[0], Lang::En, "nope.md");
     assert(page.contains("<h1>Nabi 0.1.1</h1>") && page.contains("issues/11") && page.contains("releases/tag/v0.1.1") && !page.contains("Announcement"), page);
     assert(release_list(rs, Lang::Ko).contains("<a href=\"0.1.0.html\">Nabi 0.1.0</a>"), "list");
+}
+
+#[test]
+fn sitemap_editions() {
+    assert(edition("https://nabi-lang.org/") == (Lang::En, "https://nabi-lang.org/") && edition("https://nabi-lang.org/ko") == (Lang::Ko, "https://nabi-lang.org/"), "home");
+    assert(edition("https://nabi-lang.org/zh-hans/news/nabi-0.1.9") == (Lang::ZhHans, "https://nabi-lang.org/news/nabi-0.1.9"), "post");
+    assert(edition("https://docs.nabi-lang.org/latest") == (Lang::En, "https://docs.nabi-lang.org/latest/") && edition("https://docs.nabi-lang.org/latest/zh-hant") == (Lang::ZhHant, "https://docs.nabi-lang.org/latest/"), "docs home");
+    assert(edition("https://docs.nabi-lang.org/0.1/ko/learn/05-sum-types").1 == edition("https://docs.nabi-lang.org/0.1/learn/05-sum-types").1, "versioned");
+    assert(edition("https://docs.nabi-lang.org/packages/ko/latest") == (Lang::En, "https://docs.nabi-lang.org/packages/ko/latest"), "a package named ko");
+    let m = sitemap([("https://nabi-lang.org/download", "2026-11-25"), ("https://nabi-lang.org/releases/0.1.9", ""), ("https://nabi-lang.org/ko/download", "2026-11-25")].to_list());
+    assert(m.contains("<url><loc>https://nabi-lang.org/ko/download</loc><lastmod>2026-11-25</lastmod><xhtml:link rel=\"alternate\" hreflang=\"en\" href=\"https://nabi-lang.org/download\"/><xhtml:link rel=\"alternate\" hreflang=\"ko\" href=\"https://nabi-lang.org/ko/download\"/><xhtml:link rel=\"alternate\" hreflang=\"x-default\" href=\"https://nabi-lang.org/download\"/></url>"), m);
+    assert(m.contains("<url><loc>https://nabi-lang.org/releases/0.1.9</loc></url>"), "one edition, no alternates");
 }

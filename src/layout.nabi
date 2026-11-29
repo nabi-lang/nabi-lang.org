@@ -11,6 +11,7 @@ use web::build::{between, clip, dir_of, json_str};
 use web::chrome;
 use web::lang;
 use web::lang::Lang;
+use web::seo;
 use web::url;
 
 /// Markdown as HTML: `link` maps hrefs, ```nabi / ```nabion highlighted,
@@ -578,11 +579,12 @@ pub fn asset(site: Site, root: str, name: str) -> str {
 /// `<head>` from the charset to the icons (chrome::head). `root` leads
 /// to the icons and stylesheets, `url` is the canonical address (`""`:
 /// none), `img` the og:image (with its `?v=`) and `alt` its text; `l` the
-/// page's language (its fonts, its og:locale).
-fn head(site: Site, root: str, full: str, desc: str, url: str, img: str, alt: str, extra: str, l: Lang) -> str {
+/// page's language (its fonts, its og:locale), `og_type` its og:type. The
+/// search consoles' verification tags (Site::verify) go on every page.
+fn head(site: Site, root: str, full: str, desc: str, url: str, img: str, alt: str, extra: str, l: Lang, og_type: str = "website") -> str {
     // The docs' own cards are 1200 x 630; the site's card is og.png's size.
     let (w, h) = if img.contains("/og/") { (1200i64, 630i64) } else { (site.og_w, site.og_h) };
-    chrome::head(chrome::Head { title: full, site: site.title, desc: desc, url: url, img: img, img_w: w, img_h: h, alt: alt, root: root, asset: |n| asset(site, root, n), extra: extra, lang: l })
+    chrome::head(chrome::Head { title: full, site: site.title, desc: desc, url: url, img: img, img_w: w, img_h: h, alt: alt, root: root, asset: |n| asset(site, root, n), extra: extra + seo::verify_meta(site.verify), lang: l, og_type: og_type })
 }
 
 /// The address of `path` (`learn/index.html#x`) in the newest release's
@@ -703,7 +705,12 @@ pub fn www_desc(site: Site, out: str) -> str {
 
 /// The text of the `<div class="lead-sm">` a www page opens with.
 fn page_lead(html: str) -> str | none {
-    let (t, _) = web::build::between(html, 0, "<div class=\"lead-sm\">", "</div>") ?? return none;
+    // a page's `<div class="lead-sm">`, or a release's `<p class="lead-sm" lang="en">`
+    let t = if let (d, _): (str, usize) = web::build::between(html, 0, "<div class=\"lead-sm\">", "</div>") { d } else {
+        let (p, _) = web::build::between(html, 0, "<p class=\"lead-sm\"", "</p>") ?? return none;
+        // its Markdown's code spans as plain text
+        p[(p.find(">") ?? return none) + 1:].replace("`", "")
+    };
     let s = strip_tags(t).replace("\n", " ").trim();
     if s.is_empty() { none } else { s }
 }
@@ -1014,11 +1021,12 @@ fn frame(site: Site, root: str, f: Frag, banner: str) -> str {
     let code = l.code();
     let desc = esc(describe(site, out, body));
     // A 404 page has no address of its own; the API pages in another
-    // language are the English ones in its chrome, so they name those.
-    let url = if pkg { site.docs_url + url::canon("/" + out) } else if lost { "" } else if !l.is_en() && at.starts_with("std/") { latest(site, at) } else { latest(site, if at == "index.html" && l.is_en() { "" } else { out }) };
-    // Unreleased docs, and pages in another language still in English,
-    // stay out of search engines.
-    let robots = if (site.version == "dev" && !pkg) || f.noindex { "<meta name=\"robots\" content=\"noindex\">\n" } else { "" };
+    // language (std, a package's) are the English ones in its chrome, so
+    // they name those.
+    let url = if pkg { site.docs_url + url::canon("/" + if l.is_en() { out } else { at }) } else if lost { "" } else if !l.is_en() && at.starts_with("std/") { latest(site, at) } else { latest(site, if at == "index.html" && l.is_en() { "" } else { out }) };
+    // Unreleased docs, and pages in another language still in English
+    // (a package's docs among them), stay out of search engines.
+    let robots = if (site.version == "dev" && !pkg) || f.noindex || (pkg && !l.is_en()) { "<meta name=\"robots\" content=\"noindex\">\n" } else { "" };
     let ver = if site.version == "dev" { "dev" } else { "v" + site.version };
     // Absolute: the footer is the same on every site, and its links go
     // to this version's docs (a package's docs: to the newest's).
@@ -1103,6 +1111,20 @@ pub fn breadcrumbs(trail: List<(str, str)>) -> str {
     f"{{\"@context\":\"https://schema.org\",\"@type\":\"BreadcrumbList\",\"itemListElement\":[{items.join(",")}]}}"
 }
 
+/// The date (`2026-11-28`) of a post's date line (www::dated), or `""`
+/// before it is out.
+fn post_date_of(body: str) -> str {
+    let (d, _) = between(body, 0, "<p class=\"post-date\"><time datetime=\"", "\"") ?? return "";
+    d
+}
+
+/// schema.org BlogPosting of a news post: `title`, its description,
+/// address, card and date, in `l`.
+pub fn blog_posting(title: str, desc: str, url: str, img: str, date: str, l: Lang) -> str {
+    let org = "{\"@type\":\"Organization\",\"name\":\"DaminStudio\",\"url\":\"https://daminstudio.com\"}";
+    f"{{\"@context\":\"https://schema.org\",\"@type\":\"BlogPosting\",\"headline\":{json_str(title)},\"description\":{json_str(desc)},\"url\":{json_str(url)},\"mainEntityOfPage\":{json_str(url)},\"image\":{json_str(img)},\"datePublished\":{json_str(date)},\"inLanguage\":\"{l.code()}\",\"author\":{org},\"publisher\":{org}}}"
+}
+
 /// schema.org SoftwareApplication of the toolchain at its release.
 pub fn software(site: Site, l: Lang) -> str {
     let dl = site.base_url + (if l.is_en() { "" } else { "/" + l.slug() }) + "/download";
@@ -1157,7 +1179,8 @@ pub fn www_page_with(site: Site, out: str, title: str, body: str, more: str, rea
     // A page www_desc has no words for (a news post) is described by
     // its lead.
     let wd = www_desc(site, out);
-    let desc = esc(if wd == site.description && at != "index.html" && at != "404.html" { page_lead(body) ?? wd } else { wd });
+    let about = if wd == site.description && at != "index.html" && at != "404.html" { page_lead(body) ?? wd } else { wd };
+    let desc = esc(about);
     let main = if at == "index.html" { body } else { f"<div class=\"frame page\"><article class=\"prose\">\n{body}</article></div>\n" };
     let install = if at == "download.html" { " aria-current=\"page\"" } else { "" };
     let links = chrome::Links { home: site.base_url + "/", docs: site.docs_url + "/latest/", docs_host: site.docs_url + "/", registry: site.packages + "/", playground: site.playground + "/" };
@@ -1169,16 +1192,18 @@ pub fn www_page_with(site: Site, out: str, title: str, body: str, more: str, rea
         site.base_url + "/og.png" + (if site.og.is_empty() { "" } else { "?v=" + site.og })
     };
     let code = l.code();
-    // Structured data: the site with its search (the docs'), and the
-    // toolchain on the landing and download pages.
+    // A news post once it is out (its date line) is an article.
+    let posted = if at.starts_with("news/") && at != "news/index.html" { post_date_of(body) } else { "" };
+    // Structured data: the site with its search (the docs'), the
+    // toolchain on the landing and download pages, a post.
     let ld = if at == "index.html" {
         json_ld(web_site(site.title, page_url(out), latest(site, l.dir()) + "?q={search_term_string}", l)) + json_ld(software(site, l))
-    } else if at == "download.html" { json_ld(software(site, l)) } else { "" };
+    } else if at == "download.html" { json_ld(software(site, l)) } else if !posted.is_empty() { json_ld(blog_posting(short, about, url, img, posted, l)) } else { "" };
     let extra = more + (if at == "index.html" { alt_head + f"<link rel=\"me\" href=\"{chrome::MASTODON}\">\n" } else { alt_head }) + ld;
     f"<!doctype html>
 <html class=\"nb lt\" lang=\"{code}\">
 <head>
-{head(site, root, full, desc, url, img, pkg::headline(site), extra, l)}</head>
+{head(site, root, full, desc, url, img, pkg::headline(site), extra, l, if posted.is_empty() { "website" } else { "article" })}</head>
 <body class=\"{kind} www\" data-root=\"{root}\" data-play=\"{esc(site.playground)}\">
 <a class=\"skip\" href=\"#content\">{w.skip}</a>
 <header class=\"hdr top\" lang=\"{code}\">
@@ -1237,7 +1262,7 @@ pub fn to_latest(site: Site) -> str {
 <title>Nabi Docs</title>
 <meta http-equiv=\"refresh\" content=\"0; url=/latest\">
 <link rel=\"canonical\" href=\"{home}\">
-</head>
+{seo::verify_meta(site.verify)}</head>
 <body>
 <p><a href=\"/latest\">Nabi Docs</a></p>
 </body>
