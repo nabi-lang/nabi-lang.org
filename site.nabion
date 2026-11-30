@@ -19,5 +19,5 @@ Site {
     // "naver-site-verification", "baidu-site-verification",
     // "yandex-verification". A console that gives docs.nabi-lang.org a
     // code of its own: both codes, separated by a space.
-    verify: { "google-site-verification": "3fxyz2oHeh3GmLEHR-eiwsfY4Ya9spSYSivUPik3x0U" },
+    verify: {},
 }
