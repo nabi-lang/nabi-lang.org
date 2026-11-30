@@ -160,7 +160,7 @@ fn feature(site: Site, title: str, text: str, link: str, label: str, s: Sample, 
 
 /// The install commands: the shell script, the PowerShell one.
 const SH: str = "curl --proto '=https' --tlsv1.2 -sSf https://nabi.sh | sh";
-const PS: str = "powershell -ExecutionPolicy Bypass -c \"irm https://nabi.sh/install.ps1 | iex\"";
+const PS: str = "powershell -ExecutionPolicy Bypass -c \"[Net.ServicePointManager]::SecurityProtocol = 'Tls12'; irm https://nabi.sh/install.ps1 | iex\"";
 
 /// The release archives: (system, triple, extension, note in each
 /// language: English, Korean, zh-Hans, zh-Hant).
@@ -258,7 +258,7 @@ pub fn body(site: Site, examples: List<Example>, sizes: Dict<str, i64>, l: Lang,
 <p class=\"t-small\">{tr(l, f"macOS (Apple silicon), Linux and FreeBSD. Or <a href=\"download.html#{archives}\">an archive</a>.", f"macOS(Apple 실리콘), Linux, FreeBSD. 또는 <a href=\"download.html#{archives}\">압축 파일</a>.", f"macOS（Apple 芯片）、Linux 和 FreeBSD。也可以下载<a href=\"download.html#{archives}\">压缩包</a>。", f"macOS（Apple 晶片）、Linux 與 FreeBSD。也可以下載<a href=\"download.html#{archives}\">壓縮檔</a>。")}</p>
 </div>
 <div class=\"os\" data-for=\"windows\" hidden>
-<div class=\"line mono\"><code><span class=\"c\">&gt;</span> powershell -ExecutionPolicy Bypass <span class=\"nw\">-c \"irm https://nabi.sh/install.ps1 | iex\"</span></code>{web::chrome::copy_button_for(PS, l)}</div>
+<div class=\"line mono\"><code><span class=\"c\">&gt;</span> powershell -ExecutionPolicy Bypass <span class=\"nw\">-c \"[Net.ServicePointManager]::SecurityProtocol</span> <span class=\"nw\">= 'Tls12';</span> <span class=\"nw\">irm https://nabi.sh/install.ps1 | iex\"</span></code>{web::chrome::copy_button_for(PS, l)}</div>
 <p class=\"t-small\">{tr(l, f"Windows on x64 or arm64, in PowerShell. Or <a href=\"download.html#{archives}\">an archive</a>.", f"x64 또는 arm64 Windows, PowerShell에서. 또는 <a href=\"download.html#{archives}\">압축 파일</a>.", f"x64 或 arm64 的 Windows，在 PowerShell 中运行。也可以下载<a href=\"download.html#{archives}\">压缩包</a>。", f"x64 或 arm64 的 Windows，在 PowerShell 中執行。也可以下載<a href=\"download.html#{archives}\">壓縮檔</a>。")}</p>
 </div>
 </div>
@@ -309,7 +309,7 @@ pub fn body(site: Site, examples: List<Example>, sizes: Dict<str, i64>, l: Lang,
 curl --proto '=https' --tlsv1.2 -sSf https://nabi.sh | sh
 
 <span class=\"c\"># Windows (x64, arm64), {tr(l, "in PowerShell", "PowerShell에서", "在 PowerShell 中", "在 PowerShell 中")}</span>
-powershell -ExecutionPolicy Bypass -c \"irm https://nabi.sh/install.ps1 | iex\"
+powershell -ExecutionPolicy Bypass -c \"[Net.ServicePointManager]::SecurityProtocol = 'Tls12'; irm https://nabi.sh/install.ps1 | iex\"
 
 <span class=\"c\"># Nix</span>
 nix profile install github:nabi-lang/nabi</code></pre></div>
