@@ -28,6 +28,8 @@ exclude = [
     '^mailto:',
     # The playground reads #src= in the page; it is not an anchor.
     '^https://playground\.nabi-lang\.org/.*#src=',
+    # A git repository served as plain files: its root is not a page.
+    '^https://dist\.nabi-lang\.org/packages-index/?$',
     # Addresses in code examples.
     '^file:///srv/',
     '^https?://(127\.0\.0\.1|localhost|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+)[:/]',
