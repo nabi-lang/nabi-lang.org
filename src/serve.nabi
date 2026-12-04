@@ -268,10 +268,7 @@ fn round(cfg: Cfg, exe: str, build: str) throws {
     let changed: Set<str> = Set::new();
     let mark = cfg.data + "/build";
     let fresh = !fs::exists(mark) || (try fs::read_to_str(mark)).trim() != build;
-    if fresh {
-        if fs::exists(cfg.data + "/archive") { try fs::remove_dir_all(cfg.data + "/archive"); }
-        changed.insert("build");
-    }
+    if fresh { changed.insert("build"); }
     for (repo, branch) in [("docs", "main"), ("www", "main"), ("spec", "main")] {
         if try sync_bundle(cfg, repo, branch) { changed.insert(f"{repo}/{branch}"); }
     }
@@ -298,15 +295,26 @@ fn round(cfg: Cfg, exe: str, build: str) throws {
     let versions = cfg.data + "/versions.nabion";
     try fs::write(versions, f"Versions {{ released: [{vl.to_str()}] }}\n");
 
-    // Archive each release whose inputs changed.
+    // Archive each release whose inputs changed or that an older build
+    // archived. The first round of a new build redoes only the newest
+    // release and leaves the others to the next round, so the site is up
+    // in minutes; until then they are served from their old archives.
     let archive = cfg.data + "/archive";
+    let deferred = false;
     for v in rel {
         let tag = "v" + v;
         let any = false;
         if try sync_bundle(cfg, "docs", tag) { any = true; }
         if try sync_bundle(cfg, "spec", tag) { any = true; }
         if try sync_library(cfg, tag, tags["v" + v]) { any = true; }
-        if !any && fs::exists(f"{archive}/{v}/bundle.nabion") { continue; }
+        let has = fs::exists(f"{archive}/{v}/bundle.nabion");
+        let mark_v = f"{archive}/{v}/build";
+        let same = fs::exists(mark_v) && (try fs::read_to_str(mark_v)).trim() == build;
+        if !any && has && same { continue; }
+        if !any && has && fresh && v != rel[0] {
+            deferred = true;
+            continue;
+        }
         // Same-minor releases, oldest first, for "Added in".
         let hist = StrBuf::new();
         let older: List<str> = List::new();
@@ -322,6 +330,7 @@ fn round(cfg: Cfg, exe: str, build: str) throws {
         try fs::write(local, site_local(cfg, tag, tag, tag, f"    spec_branch: \"{tag}\",\n    built_from: \"{v}\",\n    history: [{hist.to_str()}],\n"));
         try fs::create_dir_all(f"{archive}/{v}");
         try run_self(exe, ["archive", v, f"{archive}/{v}"], [("NABI_SITE_LOCAL", local), ("NABI_VERSIONS", versions)]);
+        try fs::write(mark_v, build + "\n");
         changed.insert(tag);
     }
 
@@ -340,7 +349,8 @@ fn round(cfg: Cfg, exe: str, build: str) throws {
     if fs::exists(out) { try fs::rename(out, old); }
     try fs::rename(next, out);
     if fresh { try fs::write(mark, build + "\n"); }
-    eprintln(f"round: rebuilt {changed.len()} source(s) ({t0.elapsed():?})");
+    if deferred { STALE.store(1); }
+    eprintln(f"round: rebuilt {changed.len()} source(s){if deferred { ", older releases next round" } else { "" }} ({t0.elapsed():?})");
 }
 
 fn rebuild_loop(cfg: Cfg) {
