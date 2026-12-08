@@ -91,12 +91,15 @@ jobs:
         run: npm run og
       # Root-relative links resolve under each site's own directory; the
       # canonical addresses have no .html.
+      # Its own absolute addresses (canonical, hreflang, the feeds) name
+      # pages that go live only on deploy, a new news post among them; the
+      # generator checks them.
       - name: Links, nabi-lang.org
         uses: lycheeverse/lychee-action@v2
         with:
           workingDirectory: nabi-lang.org
           fail: true
-          args: --config lychee.toml --root-dir ${{ github.workspace }}/nabi-lang.org/public/www public/www
+          args: --config lychee.toml --exclude '^https://nabi-lang\.org/' --root-dir ${{ github.workspace }}/nabi-lang.org/public/www public/www
       # The docs link into docs.nabi-lang.org/latest by the thousand: the
       # generator checks those, and lychee would only meet its rate limits.
       - name: Links, docs.nabi-lang.org
