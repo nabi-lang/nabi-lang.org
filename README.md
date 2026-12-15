@@ -117,7 +117,7 @@ og:image and twitter:image are `og.png?v=<first 10 hex digits of its SHA-256>`, 
 
 ## Package docs
 
-The packages' API docs are on the docs site, as docs.rs does for crates.io: `/packages/<name>/<version>/<module>`, `latest/` for the newest version, and `/packages` lists them. The registry scans each published version and hands the modules out (`GET /api/v1/docs`, `GET /api/v1/packages/<name>/<version>/docs`); `serve` fetches what is new each round into `<data>/pkgdocs` (from `NABI_WEB_PACKAGES`, packages.nabi-lang.org by default) and the build renders them with the standard library's API pages, in the chrome of `latest/`. A version's pages keep a day, `latest/` five minutes. Locally, `nabi run -- pkgdocs-sync <dir> <registry>` fetches them and `pkg_docs` in `site.local.nabion` (or `NABI_PKG_DOCS`) points the build at `<dir>`.
+The packages' API docs are on the docs site, as docs.rs does for crates.io: `/packages/<name>/<version>/<module>`, `latest/` for the newest version, and `/packages` lists them. The registry makes each published version's docs (with `nabi doc`, else by scanning the source) and hands the modules out (`GET /api/v1/docs`, `GET /api/v1/packages/<name>/<version>/docs`); `serve` fetches what is new each round (a version's docs whose state or making time `at` changed) into `<data>/pkgdocs` (from `NABI_WEB_PACKAGES`, packages.nabi-lang.org by default) and the build renders them with the standard library's API pages, in the chrome of `latest/`. A version's pages keep a day, `latest/` five minutes. Locally, `nabi run -- pkgdocs-sync <dir> <registry>` fetches them and `pkg_docs` in `site.local.nabion` (or `NABI_PKG_DOCS`) points the build at `<dir>`.
 
 ## Configuration
 

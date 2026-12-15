@@ -1,6 +1,7 @@
 // The packages' API docs (`/packages/<name>/<version>/`), as docs.rs does
-// for crates.io: the registry scans each published version's sources and
-// keeps its modules (web::apidoc::Module); this site fetches them
+// for crates.io: the registry makes each published version's docs (with
+// `nabi doc`, else by scanning its sources) and keeps its modules
+// (web::apidoc::Module); this site fetches them
 // (sync) and renders them with the standard library's API pages (write),
 // in the docs' chrome. A package is versioned on its own, so its pages
 // sit beside the toolchain's version directories, and `latest/` is its
@@ -8,7 +9,7 @@
 //
 //   <dir>/index.nabion             GET /api/v1/docs: List<DocsPackage>
 //   <dir>/<name>/<version>.nabion  GET /api/v1/packages/<n>/<v>/docs
-//   <dir>/<name>/<version>.state   the docs' state when it was fetched
+//   <dir>/<name>/<version>.state   the docs' stamp when they were fetched
 
 use pkg::apidoc;
 use pkg::layout;
@@ -35,7 +36,15 @@ pub struct DocsVersion {
     pub rev: str;
     /// `ok`, `nolib`, `failed`, or `""` when the registry has none yet.
     pub docs: str;
+    /// When the registry made them (unix seconds); 0 from a registry
+    /// that does not say.
+    pub at: i64 = 0i64;
 }
+
+/// What tells one making of a version's docs from another: its state,
+/// and when it was made, so docs the registry makes again (by the
+/// compiler where it scanned before) are fetched again.
+fn stamp(v: DocsVersion) -> str { if v.at == 0i64 { v.docs } else { f"{v.docs} {v.at}" } }
 
 #[derive(Nabion)]
 pub struct DocsPackage {
@@ -92,14 +101,14 @@ pub fn sync(dir: str, registry: str) throws -> bool {
             if v.docs.is_empty() { continue; }
             let base = f"{dir}/{p.name}/{v.version}";
             let had = try fs::read_to_str(base + ".state") catch _ { "" };
-            if had.trim() == v.docs && fs::exists(base + ".nabion") { continue; }
+            if had.trim() == stamp(v) && fs::exists(base + ".nabion") { continue; }
             let d = try get(f"{registry}/api/v1/packages/{p.name}/{v.version}/docs") catch e {
                 eprintln(f"pkgdocs: {e}");
                 continue;
             };
             try fs::create_dir_all(f"{dir}/{p.name}");
             try put(base + ".nabion", d);
-            try put(base + ".state", v.docs + "\n");
+            try put(base + ".state", stamp(v) + "\n");
             changed = true;
         }
     }
@@ -186,11 +195,7 @@ fn version_pages(site: Site, p: DocsPackage, v: DocsVersion, d: PackageDocs, at:
     let since: Dict<str, str> = Dict::new();
     let spec: Dict<str, str> = Dict::new();
     for m in mods {
-        let deps: List<nav::Package> = List::new();
-        for dn in p.deps {
-            let href = if docs.contains(dn) { rel(m.out, f"{lp}packages/{dn}/latest/index.html") } else { "" };
-            deps.push(nav::Package { name: dn, href: href });
-        }
+        let deps = deps_from(m.out, p.deps, docs, lp);
         let notes: Dict<str, str> = Dict::new();
         let (html, heads) = apidoc::body(m, mods, since, notes, src, spec, types);
         found.push(Page { src: "pkg", out: m.out[base.len():], dir: "", title: m.path, html: html, heads: heads, notes: notes });
@@ -202,12 +207,23 @@ fn version_pages(site: Site, p: DocsPackage, v: DocsVersion, d: PackageDocs, at:
         // (apidoc::subpages), as the std pages do.
         for s in apidoc::subpages(m, since, src, types) {
             let srest = s.out[base.len():];
-            let sf = Frag { out: s.out, title: s.title, side: apidoc::package_sidebar(m, mods, s.out, v.version, deps), toc: apidoc::toc(s.heads), body: s.html, pager: "", head: "", trail: apidoc::sub_crumb(m, mods, s), pkg_ver: v.version, pkg_vers: menu(pdir, srest, s.out, vs, v.version, latest, pages), pkg_src: tree_url };
+            let sf = Frag { out: s.out, title: s.title, side: apidoc::package_sidebar(m, mods, s.out, v.version, deps_from(s.out, p.deps, docs, lp)), toc: apidoc::toc(s.heads), body: s.html, pager: "", head: "", trail: apidoc::sub_crumb(m, mods, s), pkg_ver: v.version, pkg_vers: menu(pdir, srest, s.out, vs, v.version, latest, pages), pkg_src: tree_url };
             files.insert(s.out, layout::package_page(site, sf, chrome));
             found.push(Page { src: "pkg", out: s.out[base.len():], dir: "", title: s.title, html: s.html, heads: s.heads, notes: s.notes });
         }
     }
     files.insert(base + "search-index.json", search::index([found, List::new(), List::new()]));
+}
+
+/// The sidebar's dependencies, linked from the page at `out` to their
+/// docs' `latest/` where the site has them.
+fn deps_from(out: str, names: List<str>, docs: Set<str>, lp: str) -> List<nav::Package> {
+    let deps: List<nav::Package> = List::new();
+    for dn in names {
+        let href = if docs.contains(dn) { rel(out, f"{lp}packages/{dn}/latest/index.html") } else { "" };
+        deps.push(nav::Package { name: dn, href: href });
+    }
+    deps
 }
 
 /// The module pages of each version: `rest` paths (`read.html`), for the
@@ -353,4 +369,26 @@ fn paths_and_order() {
     assert(rank("0.10.0") > rank("0.9.9") && rank("1.0.0") > rank("1.0.0-rc.1"), "versions");
     assert(source_at("https://github.com/o/j.git", "abc") == "https://github.com/o/j/blob/abc/", "github");
     assert(source_at("https://example.org/j", "abc") == "", "other hosts link nothing");
+}
+
+#[test]
+fn stamps() {
+    let v = DocsVersion { version: "1.0.0", yanked: false, repository: "", rev: "", docs: "ok" };
+    assert(stamp(v) == "ok", "a registry that does not say when");
+    v.at = 1797295001i64;
+    assert(stamp(v) == "ok 1797295001", stamp(v));
+    // The registry's index with the fields it added: read, `at` kept.
+    let ps: List<DocsPackage> = try! nabion::from_str("[DocsPackage { name: \"j\", description: \"\", deps: [], official: false, versions: [DocsVersion { version: \"1.0.0\", yanked: false, repository: \"r\", rev: \"x\", docs: \"ok\", at: 5, by: \"nabi 0.2.3\" }] }]");
+    assert(stamp(ps[0].versions[0]) == "ok 5", "index");
+    let d: PackageDocs = try! nabion::from_str("PackageDocs { name: \"j\", version: \"1.0.0\", status: Status { state: \"ok\", message: \"\", at: 5, gen: 1 }, by: \"scan\", api: [] }");
+    assert(d.status.at == 5i64, "docs");
+}
+
+#[test]
+fn sidebar_deps() {
+    // From a subpage, a directory below its module's page.
+    let docs: Set<str> = Set::new();
+    docs.insert("sdl");
+    let ds = deps_from("packages/w/1.0.0/sys/struct.L.html", ["sdl", "none"], docs, "");
+    assert(ds[0].href == "../../../sdl/latest/index.html" && ds[1].href == "", ds[0].href);
 }
