@@ -1,6 +1,7 @@
 // The packages' API docs (`/packages/<name>/<version>/`), as docs.rs does
-// for crates.io: the registry scans each published version's sources and
-// keeps its modules (web::apidoc::Module); this site fetches them
+// for crates.io: the registry makes each published version's docs (with
+// `nabi doc`, else by scanning its sources) and keeps its modules
+// (web::apidoc::Module); this site fetches them
 // (sync) and renders them with the standard library's API pages (write),
 // in the docs' chrome. A package is versioned on its own, so its pages
 // sit beside the toolchain's version directories, and `latest/` is its
@@ -8,7 +9,7 @@
 //
 //   <dir>/index.nabion             GET /api/v1/docs: List<DocsPackage>
 //   <dir>/<name>/<version>.nabion  GET /api/v1/packages/<n>/<v>/docs
-//   <dir>/<name>/<version>.state   the docs' state when it was fetched
+//   <dir>/<name>/<version>.state   the docs' stamp when they were fetched
 
 use pkg::apidoc;
 use pkg::layout;
@@ -35,7 +36,15 @@ pub struct DocsVersion {
     pub rev: str;
     /// `ok`, `nolib`, `failed`, or `""` when the registry has none yet.
     pub docs: str;
+    /// When the registry made them (unix seconds); 0 from a registry
+    /// that does not say.
+    pub at: i64 = 0i64;
 }
+
+/// What tells one making of a version's docs from another: its state,
+/// and when it was made, so docs the registry makes again (by the
+/// compiler where it scanned before) are fetched again.
+fn stamp(v: DocsVersion) -> str { if v.at == 0i64 { v.docs } else { f"{v.docs} {v.at}" } }
 
 #[derive(Nabion)]
 pub struct DocsPackage {
@@ -92,14 +101,14 @@ pub fn sync(dir: str, registry: str) throws -> bool {
             if v.docs.is_empty() { continue; }
             let base = f"{dir}/{p.name}/{v.version}";
             let had = try fs::read_to_str(base + ".state") catch _ { "" };
-            if had.trim() == v.docs && fs::exists(base + ".nabion") { continue; }
+            if had.trim() == stamp(v) && fs::exists(base + ".nabion") { continue; }
             let d = try get(f"{registry}/api/v1/packages/{p.name}/{v.version}/docs") catch e {
                 eprintln(f"pkgdocs: {e}");
                 continue;
             };
             try fs::create_dir_all(f"{dir}/{p.name}");
             try put(base + ".nabion", d);
-            try put(base + ".state", v.docs + "\n");
+            try put(base + ".state", stamp(v) + "\n");
             changed = true;
         }
     }
@@ -353,4 +362,17 @@ fn paths_and_order() {
     assert(rank("0.10.0") > rank("0.9.9") && rank("1.0.0") > rank("1.0.0-rc.1"), "versions");
     assert(source_at("https://github.com/o/j.git", "abc") == "https://github.com/o/j/blob/abc/", "github");
     assert(source_at("https://example.org/j", "abc") == "", "other hosts link nothing");
+}
+
+#[test]
+fn stamps() {
+    let v = DocsVersion { version: "1.0.0", yanked: false, repository: "", rev: "", docs: "ok" };
+    assert(stamp(v) == "ok", "a registry that does not say when");
+    v.at = 1797295001i64;
+    assert(stamp(v) == "ok 1797295001", stamp(v));
+    // The registry's index with the fields it added: read, `at` kept.
+    let ps: List<DocsPackage> = try! nabion::from_str("[DocsPackage { name: \"j\", description: \"\", deps: [], official: false, versions: [DocsVersion { version: \"1.0.0\", yanked: false, repository: \"r\", rev: \"x\", docs: \"ok\", at: 5, by: \"nabi 0.2.3\" }] }]");
+    assert(stamp(ps[0].versions[0]) == "ok 5", "index");
+    let d: PackageDocs = try! nabion::from_str("PackageDocs { name: \"j\", version: \"1.0.0\", status: Status { state: \"ok\", message: \"\", at: 5, gen: 1 }, by: \"scan\", api: [] }");
+    assert(d.status.at == 5i64, "docs");
 }
