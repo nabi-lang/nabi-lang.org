@@ -195,11 +195,7 @@ fn version_pages(site: Site, p: DocsPackage, v: DocsVersion, d: PackageDocs, at:
     let since: Dict<str, str> = Dict::new();
     let spec: Dict<str, str> = Dict::new();
     for m in mods {
-        let deps: List<nav::Package> = List::new();
-        for dn in p.deps {
-            let href = if docs.contains(dn) { rel(m.out, f"{lp}packages/{dn}/latest/index.html") } else { "" };
-            deps.push(nav::Package { name: dn, href: href });
-        }
+        let deps = deps_from(m.out, p.deps, docs, lp);
         let notes: Dict<str, str> = Dict::new();
         let (html, heads) = apidoc::body(m, mods, since, notes, src, spec, types);
         found.push(Page { src: "pkg", out: m.out[base.len():], dir: "", title: m.path, html: html, heads: heads, notes: notes });
@@ -211,12 +207,23 @@ fn version_pages(site: Site, p: DocsPackage, v: DocsVersion, d: PackageDocs, at:
         // (apidoc::subpages), as the std pages do.
         for s in apidoc::subpages(m, since, src, types) {
             let srest = s.out[base.len():];
-            let sf = Frag { out: s.out, title: s.title, side: apidoc::package_sidebar(m, mods, s.out, v.version, deps), toc: apidoc::toc(s.heads), body: s.html, pager: "", head: "", trail: apidoc::sub_crumb(m, mods, s), pkg_ver: v.version, pkg_vers: menu(pdir, srest, s.out, vs, v.version, latest, pages), pkg_src: tree_url };
+            let sf = Frag { out: s.out, title: s.title, side: apidoc::package_sidebar(m, mods, s.out, v.version, deps_from(s.out, p.deps, docs, lp)), toc: apidoc::toc(s.heads), body: s.html, pager: "", head: "", trail: apidoc::sub_crumb(m, mods, s), pkg_ver: v.version, pkg_vers: menu(pdir, srest, s.out, vs, v.version, latest, pages), pkg_src: tree_url };
             files.insert(s.out, layout::package_page(site, sf, chrome));
             found.push(Page { src: "pkg", out: s.out[base.len():], dir: "", title: s.title, html: s.html, heads: s.heads, notes: s.notes });
         }
     }
     files.insert(base + "search-index.json", search::index([found, List::new(), List::new()]));
+}
+
+/// The sidebar's dependencies, linked from the page at `out` to their
+/// docs' `latest/` where the site has them.
+fn deps_from(out: str, names: List<str>, docs: Set<str>, lp: str) -> List<nav::Package> {
+    let deps: List<nav::Package> = List::new();
+    for dn in names {
+        let href = if docs.contains(dn) { rel(out, f"{lp}packages/{dn}/latest/index.html") } else { "" };
+        deps.push(nav::Package { name: dn, href: href });
+    }
+    deps
 }
 
 /// The module pages of each version: `rest` paths (`read.html`), for the
@@ -375,4 +382,13 @@ fn stamps() {
     assert(stamp(ps[0].versions[0]) == "ok 5", "index");
     let d: PackageDocs = try! nabion::from_str("PackageDocs { name: \"j\", version: \"1.0.0\", status: Status { state: \"ok\", message: \"\", at: 5, gen: 1 }, by: \"scan\", api: [] }");
     assert(d.status.at == 5i64, "docs");
+}
+
+#[test]
+fn sidebar_deps() {
+    // From a subpage, a directory below its module's page.
+    let docs: Set<str> = Set::new();
+    docs.insert("sdl");
+    let ds = deps_from("packages/w/1.0.0/sys/struct.L.html", ["sdl", "none"], docs, "");
+    assert(ds[0].href == "../../../sdl/latest/index.html" && ds[1].href == "", ds[0].href);
 }
