@@ -265,6 +265,17 @@ fn site_local(cfg: Cfg, docs: str, spec: str, library: str, extra: str) -> str {
 /// every release.
 fn round(cfg: Cfg, exe: str, build: str) throws {
     let t0 = Instant::now();
+    // A failed round leaves its half-built out.next behind, and out.old
+    // is a whole copy of the site nothing reads. Both go first: kept,
+    // a disk they filled fails every later round at its first write.
+    let next = cfg.data + "/out.next";
+    let old = cfg.data + "/out.old";
+    let out = cfg.data + "/out";
+    // A round that stopped between its two renames: out.old is the site.
+    if !fs::exists(out) && fs::exists(old) { try fs::rename(old, out); }
+    for d in [next, old] {
+        if fs::exists(d) { try fs::remove_dir_all(d); }
+    }
     let changed: Set<str> = Set::new();
     let mark = cfg.data + "/build";
     let fresh = !fs::exists(mark) || (try fs::read_to_str(mark)).trim() != build;
@@ -334,20 +345,18 @@ fn round(cfg: Cfg, exe: str, build: str) throws {
         changed.insert(tag);
     }
 
-    let out = cfg.data + "/out";
     if changed.is_empty() && fs::exists(out) {
         eprintln(f"round: nothing changed ({t0.elapsed():?})");
         return;
     }
-    let next = cfg.data + "/out.next";
-    if fs::exists(next) { try fs::remove_dir_all(next); }
     let local = cfg.data + "/site.dev.nabion";
     try fs::write(local, site_local(cfg, "main", "main", "main", f"    out: \"{next}\",\n{installers_line(cfg, rel)}"));
     try run_self(exe, [], [("NABI_SITE_LOCAL", local), ("NABI_VERSIONS", versions), ("NABI_DOCS_ARCHIVE", archive), ("NABI_PKG_DOCS", pkg_docs)]);
-    let old = cfg.data + "/out.old";
-    if fs::exists(old) { try fs::remove_dir_all(old); }
+    // Requests open files by path, so nothing reads the old tree once
+    // the new one is in place.
     if fs::exists(out) { try fs::rename(out, old); }
     try fs::rename(next, out);
+    if fs::exists(old) { try fs::remove_dir_all(old); }
     if fresh { try fs::write(mark, build + "\n"); }
     if deferred { STALE.store(1); }
     eprintln(f"round: rebuilt {changed.len()} source(s){if deferred { ", older releases next round" } else { "" }} ({t0.elapsed():?})");
