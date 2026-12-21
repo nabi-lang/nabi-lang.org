@@ -369,20 +369,33 @@ import { HAN, bare, dir as langDir, dirOf, hanTerms, lang, weight, type Code } f
     // Collapse exactly when the full nav would not fit on one row: measure
     // the natural width with the row forced not to wrap or shrink. Works
     // for any number of links, so there is no per-page width breakpoint.
-    const fitNav = (): void => {
-      top.classList.remove("nav-compact");
+    // The GitHub link and the search field fold first, the nav only if
+    // the row is still too wide.
+    const fits = (): boolean => {
       top.classList.add("nav-measuring");
       const row = top.querySelector(".in") || top;
-      const overflow = row.scrollWidth > row.clientWidth + 1;
+      // scrollWidth leaves the row's end padding out
+      const end = row.lastElementChild ? row.lastElementChild.getBoundingClientRect().right + parseFloat(getComputedStyle(row).paddingRight) : 0;
+      const ok = row.scrollWidth <= row.clientWidth + 1 && end <= row.getBoundingClientRect().right + 1;
       top.classList.remove("nav-measuring");
-      if (overflow) top.classList.add("nav-compact");
-      else setNav(false);
+      return ok;
+    };
+    const fitNav = (): void => {
+      top.classList.remove("nav-compact", "search-fold");
+      const folded = !fits();
+      if (folded) {
+        top.classList.add("search-fold");
+        if (!fits()) top.classList.add("nav-compact");
+      }
+      if (!top.classList.contains("nav-compact")) setNav(false);
       // the search icon is a button only while the field is folded
       const so = top.querySelector<HTMLElement>(".s-open");
-      if (so) { so.tabIndex = overflow ? 0 : -1; so.toggleAttribute("aria-hidden", !overflow); }
+      if (so) { so.tabIndex = folded ? 0 : -1; so.toggleAttribute("aria-hidden", !folded); }
     };
     fitNav();
     addEventListener("resize", fitNav);
+    // the webfonts are wider than their fallbacks: measure again once in
+    document.fonts.ready.then(fitNav).catch(() => {});
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitNav);
   }
 
@@ -917,7 +930,7 @@ import { HAN, bare, dir as langDir, dirOf, hanTerms, lang, weight, type Code } f
   const grow = (open: boolean): void => {
     if (sbox.grew) { sbox.grew.cancel(); sbox.grew = null; }
     if (open === sbox.classList.contains("open")) return;
-    if (!top || !top.classList.contains("nav-compact") || !moves(sbox)) { sbox.classList.toggle("open", open); return; }
+    if (!top || !top.classList.contains("search-fold") || !moves(sbox)) { sbox.classList.toggle("open", open); return; }
     sbox.classList.remove("open");
     const icon = sbox.getBoundingClientRect();
     sbox.classList.add("open");
@@ -931,7 +944,7 @@ import { HAN, bare, dir as langDir, dirOf, hanTerms, lang, weight, type Code } f
     if (!open) sbox.grew.onfinish = () => { if (document.activeElement !== q) sbox.classList.remove("open"); sbox.grew = null; };
   };
   sbox.addEventListener("click", () => {
-    if (top && top.classList.contains("nav-compact")) { grow(true); q.focus(); }
+    if (top && top.classList.contains("search-fold")) { grow(true); q.focus(); }
   });
   q.addEventListener("blur", () => { if (!q.value) setTimeout(() => { if (document.activeElement !== q) grow(false); }, 150); });
   q.addEventListener("focus", () => load().catch(() => {}), { once: true });
@@ -945,7 +958,7 @@ import { HAN, bare, dir as langDir, dirOf, hanTerms, lang, weight, type Code } f
       show(false);
       // folded header: shut the field and give focus back to its icon
       const so = sbox.querySelector<HTMLElement>(".s-open");
-      if (top && top.classList.contains("nav-compact") && so) { ev.preventDefault(); q.value = ""; grow(false); so.focus({ preventScroll: true }); }
+      if (top && top.classList.contains("search-fold") && so) { ev.preventDefault(); q.value = ""; grow(false); so.focus({ preventScroll: true }); }
       else q.blur();
     }
   });

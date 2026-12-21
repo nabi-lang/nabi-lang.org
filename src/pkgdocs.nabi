@@ -199,7 +199,7 @@ fn version_pages(site: Site, p: DocsPackage, v: DocsVersion, d: PackageDocs, at:
         let notes: Dict<str, str> = Dict::new();
         let (html, heads) = apidoc::body(m, mods, since, notes, src, spec, types);
         found.push(Page { src: "pkg", out: m.out[base.len():], dir: "", title: m.path, html: html, heads: heads, notes: notes });
-        // The registry and the source are in the header (layout::pkg_bar).
+        // The registry and the source are in the bar under the header (layout::pkg_sub).
         let rest = m.out[base.len():];
         let f = Frag { out: m.out, title: m.path, side: apidoc::package_sidebar(m, mods, m.out, v.version, deps), toc: apidoc::toc(heads), body: html, pager: "", head: "", trail: apidoc::crumb(m, mods), pkg_ver: v.version, pkg_vers: menu(pdir, rest, m.out, vs, v.version, latest, pages), pkg_src: tree_url };
         files.insert(m.out, layout::package_page(site, f, chrome));

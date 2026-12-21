@@ -28,7 +28,7 @@ button { font: inherit; }
 /* the icon: a button only while the header is folded (search.js) */
 .s-open { all: unset; display: flex; cursor: inherit; }
 /* folded, the icon is the whole control: a 24px target at least */
-.nav-compact .s-open { min-width: 24px; min-height: 24px; align-items: center; justify-content: center; }
+.search-fold .s-open { min-width: 24px; min-height: 24px; align-items: center; justify-content: center; }
 .search input:focus-visible { outline: none; }
 .search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; appearance: none; -webkit-appearance: none; }
 .search input::placeholder { color: var(--ink-3); opacity: 1; }
@@ -75,9 +75,12 @@ button { font: inherit; }
 .top.nav-open .nav-toggle .bars::before { top: 0; transform: rotate(45deg); }
 .top.nav-open .nav-toggle .bars::after { top: 0; transform: rotate(-45deg); }
 
-/* search.js folds the nav when it no longer fits on one row */
+/* search.js folds the header when it no longer fits on one row: first
+   the GitHub link and the search field (search-fold), then the nav
+   (nav-compact, which keeps search-fold) */
 .top.nav-measuring .in { flex-wrap: nowrap; }
 .top.nav-measuring .in > *, .top.nav-measuring .nav { flex-shrink: 0; flex-wrap: nowrap; }
+.search-fold .in { gap: 12px; }
 .nav-compact .in { gap: 8px; }
 .nav-compact .nav-toggle { display: grid; order: 3; }
 .nav-compact .tools { order: 2; }
@@ -86,12 +89,12 @@ button { font: inherit; }
 .nav-compact .nav { opacity: 0; translate: 0 -4px; }
 .nav-compact.nav-open .nav { opacity: 1; translate: none; }
 .nav-compact .nav a { padding: 10px 10px; }
-.nav-compact .search { width: 34px; padding: 0; justify-content: center; }
-.nav-compact .search input, .nav-compact .search > .kbd { display: none; }
-.nav-compact .search.open { position: absolute; left: 16px; right: 16px; top: 13px; width: auto; z-index: 3; padding: 0 10px; justify-content: flex-start; }
-.nav-compact .search.open input { display: block; }
-.nav-compact .gh, .nav-compact .vers-full { display: none; }
-.nav-compact .brand { gap: 7px; }
+.search-fold .search { width: 34px; padding: 0; justify-content: center; }
+.search-fold .search input, .search-fold .search > .kbd { display: none; }
+.search-fold .search.open { position: absolute; left: 16px; right: 16px; top: 13px; width: auto; z-index: 3; padding: 0 10px; justify-content: flex-start; }
+.search-fold .search.open input { display: block; }
+.search-fold .gh, .nav-compact .vers-full { display: none; }
+.search-fold .brand { gap: 7px; }
 
 /* docs shell */
 
@@ -489,7 +492,7 @@ a.t:hover { text-decoration: underline; text-underline-offset: 3px; }
   html { scroll-padding-top: 72px; }
   html:has(.cbar) { scroll-padding-top: 112px; }
   .frame { padding-left: 16px; padding-right: 16px; }
-  .hdr .in { padding: 0 16px; }
+  .hdr .in, .subnav .in { padding: 0 16px; }
   .shell { display: block; }
   .cbar { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 16px; border-top: 1px solid var(--line); }
   .side-toggle { display: inline-flex; flex: none; align-items: center; gap: 8px; height: 32px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: var(--r); background: none; color: var(--ink); font-size: 14px; line-height: 20px; font-weight: 500; cursor: pointer; }
@@ -575,15 +578,12 @@ a.t:hover { text-decoration: underline; text-underline-offset: 3px; }
 .hero h1 .acc { white-space: nowrap; }
 @media (max-width: 899px) { .hero h1.t-display { font-size: min(48px, 7.4vw); } }
 
-/* a package's docs header (docs.rs style): the package, its version menu
-   and its links in place of the language docs' sections */
-.pkg-hdr .pkg-title { display: flex; align-items: center; gap: 8px; min-width: 0; margin-left: 4px; }
-.pkg-hdr .pkg-name { line-height: 24px; font-family: var(--mono); font-weight: 600; font-size: 15px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
-.pkg-hdr .pkg-v { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
-.pkg-hdr .main-nav .out { color: var(--ink-3); font-size: 12px; }
-.pkg-hdr .pkg-title .vers { flex: none; }
-/* narrow: the mark alone, then the package, which keeps the room */
-.nav-compact.pkg-hdr .brand .sl, .nav-compact.pkg-hdr .brand .site { display: none; }
-.nav-compact.pkg-hdr .pkg-title { flex: 1 1 auto; }
-.nav-compact.pkg-hdr .pkg-title .vers summary { padding: 0 6px; }
-.nav-compact.pkg-hdr .pkg-title .vers summary::after { display: none; }
+/* the bar under a package's docs header (docs.rs style): the package,
+   its version menu and its links in place of the docs' sections */
+.pkg-sub .pkg-title { display: flex; flex: none; align-items: center; gap: 8px; min-width: 0; max-width: 40%; }
+.pkg-sub .pkg-name { line-height: 24px; font-family: var(--mono); font-weight: 600; font-size: 15px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
+.pkg-sub .pkg-v { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+.pkg-sub .out { color: var(--ink-3); font-size: 12px; }
+.pkg-sub .vers { flex: none; }
+.pkg-sub .vers summary { height: 28px; }
+.pkg-sub .vers-menu { left: 0; right: auto; }
