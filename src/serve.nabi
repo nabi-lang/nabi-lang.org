@@ -17,7 +17,7 @@
 //
 // Environment first, then .env in the working directory.
 
-use core::crypto::{Hmac, HashAlgorithm, constant_time_eq};
+use core::crypto::{HashAlgorithm, Hmac, constant_time_eq};
 use core::encoding;
 use core::time::Duration;
 use core::time::Instant;

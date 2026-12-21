@@ -1,11 +1,10 @@
 // A version directory as written: its pages, 404 pages, search indexes,
 // llms.txt and the static files (the kit's, its fonts and static/).
 
-use pkg::{LangIndex, Site};
 use pkg::layout;
 use pkg::links::site_hrefs;
 use pkg::llms;
-
+use pkg::{LangIndex, Site};
 use std::fs;
 use web::build::{dir_of, write};
 use web::kit;

@@ -14,10 +14,10 @@ use pkg::layout;
 use pkg::layout::rel;
 use pkg::{Frag, Page, Site};
 use markdown::{Heading, esc};
-use web::lang;
-use web::lang::Lang;
 use web::apidoc::nav;
 use web::apidoc::{Item, Module, Reexport};
+use web::lang;
+use web::lang::Lang;
 
 /// A page of one item of a split module.
 pub struct Sub {
