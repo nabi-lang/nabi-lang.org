@@ -5,6 +5,7 @@
 use pkg::files::copy_static;
 use pkg::home;
 use pkg::layout;
+use pkg::layout::tr;
 use pkg::links::site_hrefs;
 use pkg::{Ed, Site};
 use std::fs;
@@ -16,7 +17,6 @@ use web::kit;
 use web::lang;
 use web::lang::Lang;
 use web::seo;
-use pkg::layout::tr;
 
 /// A sitemap of `urls`, each `(address, last modified)`; a date of `""`
 /// gives no `<lastmod>`. The addresses of one page in several languages
