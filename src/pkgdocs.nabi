@@ -258,7 +258,7 @@ fn moved(site: Site, html: str, l: Lang) -> str { html.replace(f"href=\"{site.pa
 /// Every package's pages from `dir` (sync) into `docs_root/packages/`,
 /// with chrome linking into the docs version directory `chrome`; the
 /// number of pages.
-pub fn write(site: Site, docs_root: str, dir: str, chrome: str) throws -> usize {
+pub fn write(site: Site, docs_root: str, dir: str, chrome: str, bad: List<str>) throws -> usize {
     let idx = dir + "/index.nabion";
     if !fs::exists(idx) { return 0usize; }
     let pkgs: List<DocsPackage> = try nabion::from_str(try fs::read_to_str(idx));
@@ -328,10 +328,8 @@ pub fn write(site: Site, docs_root: str, dir: str, chrome: str) throws -> usize 
         if fs::exists(gone) { try fs::remove_dir_all(gone); }
     }
     for k in files.keys() {
-        let path = docs_root + "/" + k;
-        try fs::create_dir_all(path[:path.rfind("/") ?? 0]);
         // Served at canonical addresses (no `.html`): links from the root.
-        try fs::write(path, links::site_hrefs(site, moved(site, files[k], lang::of_path(k)), "", k));
+        try links::write_page(site, docs_root, k, moved(site, files[k], lang::of_path(k)), "", k, bad);
     }
     files.len()
 }
