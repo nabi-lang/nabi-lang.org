@@ -2,7 +2,7 @@
 // llms.txt and the static files (the kit's, its fonts and static/).
 
 use pkg::layout;
-use pkg::links::site_hrefs;
+use pkg::links::write_page;
 use pkg::llms;
 use pkg::{LangIndex, Site};
 use std::fs;
@@ -12,19 +12,19 @@ use web::kit;
 /// The pages of one version directory `dir` (`latest`, `0.1.0`, `dev`)
 /// under `docs_root`, linking within it, with a 404 page and search files
 /// for each language of `indexes` (search::split) and static files; the
-/// static names.
-pub fn write_version(site: Site, docs_root: str, dir: str, files: Dict<str, str>, indexes: List<LangIndex>, llm: (str, str)) throws -> Set<str> {
+/// static names. `bad` as in write_page.
+pub fn write_version(site: Site, docs_root: str, dir: str, files: Dict<str, str>, indexes: List<LangIndex>, llm: (str, str), bad: List<str>) throws -> Set<str> {
     let vdir = docs_root + "/" + dir;
     if fs::exists(vdir) { try fs::remove_dir_all(vdir); }
     let base = "/" + dir;
-    for out in files.keys() { try write(vdir, out, site_hrefs(site, files[out], base, out)); }
+    for out in files.keys() { try write_page(site, vdir, out, files[out], base, out, bad); }
     // English and Korean always have one, as before there were more.
     let langs: Set<str> = Set::new();
     for d in ["", "ko/"] { langs.insert(d); }
     for x in indexes { langs.insert(x.dir); }
     for d in langs {
         let l = web::lang::of_path(d);
-        try write(vdir, d + "404.html", site_hrefs(site, layout::not_found_page(site, dir, l), base, d + "404.html"));
+        try write_page(site, vdir, d + "404.html", layout::not_found_page(site, dir, l), base, d + "404.html", bad);
     }
     let statics = try copy_static(vdir);
     for x in indexes {

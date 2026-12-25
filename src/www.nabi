@@ -6,7 +6,7 @@ use pkg::files::copy_static;
 use pkg::home;
 use pkg::layout;
 use pkg::layout::tr;
-use pkg::links::site_hrefs;
+use pkg::links::write_page;
 use pkg::{Ed, Site};
 use std::fs;
 use std::nabion;
@@ -449,8 +449,8 @@ pub fn release_page(_site: Site, r: Release, l: Lang, post: str) -> str {
 /// links, the static files, the list of `cards` (og.nabion), the
 /// installers from the toolchain checkout, robots.txt, security.txt and
 /// the sitemap of `urls`; the static names, for the link check.
-pub fn write_to(site: Site, dir: str, pages: Dict<str, str>, urls: List<(str, str)>, cards: List<(str, str)>) throws -> Set<str> {
-    for out in pages.keys() { try write(dir, out, site_hrefs(site, pages[out], "", out)); }
+pub fn write_to(site: Site, dir: str, pages: Dict<str, str>, urls: List<(str, str)>, cards: List<(str, str)>, bad: List<str>) throws -> Set<str> {
+    for out in pages.keys() { try write_page(site, dir, out, pages[out], "", out, bad); }
     let statics = try copy_static(dir);
     let list: List<layout::Card> = List::new();
     for (out, title) in cards { list.push(layout::www_card(site, out, title)); }
