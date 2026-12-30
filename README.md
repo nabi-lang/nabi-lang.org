@@ -17,11 +17,11 @@ Every page is in English, Korean, Simplified Chinese and Traditional Chinese (Ta
 
 Translations live in the content repositories, mirroring the English files exactly (same names, same directories):
 
-| English | Korean | Simplified Chinese | Traditional Chinese |
-|---------|--------|--------------------|---------------------|
-| docs `learn/05-sum-types.md` | docs `ko/learn/05-sum-types.md` | docs `zh-hans/learn/05-sum-types.md` | docs `zh-hant/learn/05-sum-types.md` |
-| spec `en/refs-lang/README.md` | spec `ko/refs-lang/README.md` | spec `zh-hans/refs-lang/README.md` | spec `zh-hant/refs-lang/README.md` |
-| www `download.md`, `news/nabi-0.1.0.md` | www `ko/download.md` .. | www `zh-hans/download.md` .. | www `zh-hant/download.md` .. |
+| English                                 | Korean                          | Simplified Chinese                   | Traditional Chinese                  |
+| --------------------------------------- | ------------------------------- | ------------------------------------ | ------------------------------------ |
+| docs `learn/05-sum-types.md`            | docs `ko/learn/05-sum-types.md` | docs `zh-hans/learn/05-sum-types.md` | docs `zh-hant/learn/05-sum-types.md` |
+| spec `en/refs-lang/README.md`           | spec `ko/refs-lang/README.md`   | spec `zh-hans/refs-lang/README.md`   | spec `zh-hant/refs-lang/README.md`   |
+| www `download.md`, `news/nabi-0.1.0.md` | www `ko/download.md` ..         | www `zh-hans/download.md` ..         | www `zh-hant/download.md` ..         |
 
 A file needs nothing but the translated Markdown: no front matter. Its `# ` title is the page's title, a news post keeps its `<!-- date: YYYY-MM-DD -->` line, and links stay relative as in English (`docs:` and `play:` links too). Heading ids come from the translated headings, so a link to a section of a translated page uses the translated heading's id (`download.html#压缩包`); the language menu carries a reader's section over by position. A file without an English page is not built (the build says so); docs `i18n/` is not a page. Spec editions are the directories beside `spec` (`spec_ko`, `spec_zh_hans`, `spec_zh_hant` in `site.nabion` override them).
 
@@ -125,26 +125,26 @@ Edit `site.nabion` (NABION); `site.local.nabion` overrides its fields. Key field
 
 ## Layout
 
-| File | Contents |
-|------|----------|
-| `src/main.nabi`   | Config and arguments; runs the build: fragments of every page, then each output directory |
-| `src/spec.nabi`   | Spec pages in every language: sources, links, breadcrumbs, the other editions, the English page under a note where an edition lacks one |
-| `src/guide.nabi`  | The docs' own pages (guide, examples, error codes) in every language, and the docs home |
-| `src/apidoc.nabi` | API pages from the standard library sources |
-| `src/pkgdocs.nabi` | The packages' API pages (`/packages/<name>/<version>`) from what the registry made of each version |
-| `src/www.nabi`    | The nabi-lang.org pages (news/ listed newest first, releases/ from CHANGELOG.md), the download page's archive sizes, robots.txt, security.txt, the sitemap and the sitemap index, the brand files, the installers |
-| `src/home.nabi`   | The nabi-lang.org landing page; its release notes come from nabi's CHANGELOG.md, archive sizes from the GitHub release |
-| `src/search.nabi` | The search index of each language, the body-text index, and the files they are served as (`split`; `merge`, the packages' API in one) |
-| `src/links.nabi`  | Canonical links, error code links, other languages' links to English-only pages, the link check |
-| `src/files.nabi`  | A version directory as written: pages, 404s, search indexes, llms.txt, static files |
-| `src/versions.nabi` | Released versions re-wrapped from their archives, latest/, the files above the versions |
-| `src/layout.nabi` | Page frames: header, navigation, sidebar, footer, 404 |
-| `src/llms.nabi`   | llms.txt and llms-full.txt |
-| `src/check.nabi`  | The code blocks of the pages, checked by the web kit's `snippets`; the landing page's programs |
-| `home/`          | The landing page's programs and what `nabi run` prints for each (`<name>.out`, checked by `nabi run -- check`) |
-| `src/serve.nabi`  | The server: bundles, release archives, rebuilds, routing |
-| `static/`        | `style.css` (this site), `search.tsx` and its `ui/*.tsx` components, `og.png` |
-| `web/`           | the web kit (submodule): `nabi.css`, `theme.js`, `keys.js`, marks and icons, and the `web` library (HTTP, addresses, footer markup) |
-| `og/`            | `og.png` source: `card.html`, its release and install command filled from `versions.nabion` (else `site.nabion`) and `src/home.nabi` by `npm run og` (`og/render.ts`, headless Chrome); the deploy draws it again, so a release needs no new image here; `card.typ`, the docs' cards |
+| File                | Contents                                                                                                                                                                                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/main.nabi`     | Config and arguments; runs the build: fragments of every page, then each output directory                                                                                                                                                                                            |
+| `src/spec.nabi`     | Spec pages in every language: sources, links, breadcrumbs, the other editions, the English page under a note where an edition lacks one                                                                                                                                              |
+| `src/guide.nabi`    | The docs' own pages (guide, examples, error codes) in every language, and the docs home                                                                                                                                                                                              |
+| `src/apidoc.nabi`   | API pages from the standard library sources                                                                                                                                                                                                                                          |
+| `src/pkgdocs.nabi`  | The packages' API pages (`/packages/<name>/<version>`) from what the registry made of each version                                                                                                                                                                                   |
+| `src/www.nabi`      | The nabi-lang.org pages (news/ listed newest first, releases/ from CHANGELOG.md), the download page's archive sizes, robots.txt, security.txt, the sitemap and the sitemap index, the brand files, the installers                                                                    |
+| `src/home.nabi`     | The nabi-lang.org landing page; its release notes come from nabi's CHANGELOG.md, archive sizes from the GitHub release                                                                                                                                                               |
+| `src/search.nabi`   | The search index of each language, the body-text index, and the files they are served as (`split`; `merge`, the packages' API in one)                                                                                                                                                |
+| `src/links.nabi`    | Canonical links, error code links, other languages' links to English-only pages, the link check                                                                                                                                                                                      |
+| `src/files.nabi`    | A version directory as written: pages, 404s, search indexes, llms.txt, static files                                                                                                                                                                                                  |
+| `src/versions.nabi` | Released versions re-wrapped from their archives, latest/, the files above the versions                                                                                                                                                                                              |
+| `src/layout.nabi`   | Page frames: header, navigation, sidebar, footer, 404                                                                                                                                                                                                                                |
+| `src/llms.nabi`     | llms.txt and llms-full.txt                                                                                                                                                                                                                                                           |
+| `src/check.nabi`    | The code blocks of the pages, checked by the web kit's `snippets`; the landing page's programs                                                                                                                                                                                       |
+| `home/`             | The landing page's programs and what `nabi run` prints for each (`<name>.out`, checked by `nabi run -- check`)                                                                                                                                                                       |
+| `src/serve.nabi`    | The server: bundles, release archives, rebuilds, routing                                                                                                                                                                                                                             |
+| `static/`           | `style.css` (this site), `search.tsx` and its `ui/*.tsx` components, `og.png`                                                                                                                                                                                                        |
+| `web/`              | the web kit (submodule): `nabi.css`, `theme.js`, `keys.js`, marks and icons, and the `web` library (HTTP, addresses, footer markup)                                                                                                                                                  |
+| `og/`               | `og.png` source: `card.html`, its release and install command filled from `versions.nabion` (else `site.nabion`) and `src/home.nabi` by `npm run og` (`og/render.ts`, headless Chrome); the deploy draws it again, so a release needs no new image here; `card.typ`, the docs' cards |
 
 Markdown and ` ```nabi ` / ` ```nabion ` highlighting come from the [`markdown`](https://github.com/nabi-lang/markdown) and [`nabi-syntax`](https://github.com/nabi-lang/nabi-syntax) packages (path dependencies on `../markdown` and `../nabi-syntax` until switched to their packages.nabi-lang.org versions).
